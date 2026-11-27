@@ -34,6 +34,54 @@ def make_model():
         nn.ConvTranspose2d(4, 1, 4, 2, 1), nn.Sigmoid(),
     )
 
+def make_flat_128():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 4, 3, 2, 1), nn.ReLU(),
+        nn.Conv2d(4, 8, 3, 2, 1), nn.ReLU(),
+
+        # Latent representation
+        nn.Flatten(),
+        nn.Linear(8 * 32 * 32, 128), nn.ReLU(),
+
+        # Decoder
+        nn.Linear(128, 8 * 32 * 32), nn.ReLU(),
+        nn.Unflatten(1, (8, 32, 32)),
+        nn.ConvTranspose2d(8, 4, 4, 2, 1), nn.ReLU(),
+        nn.ConvTranspose2d(4, 1, 4, 2, 1), nn.Sigmoid(),
+    )
+
+def make_model_deep_3():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 4, 3, 2, 1), nn.ReLU(),
+        nn.Conv2d(4, 8, 3, 2, 1), nn.ReLU(),
+        nn.Conv2d(8, 16, 3, 2, 1), nn.ReLU(),
+
+        # Decoder
+        nn.ConvTranspose2d(16, 8, 4, 2, 1), nn.ReLU(),
+        nn.ConvTranspose2d(8, 4, 4, 2, 1), nn.ReLU(),
+        nn.ConvTranspose2d(4, 1, 4, 2, 1), nn.Sigmoid(),
+    )
+
+def make_model_deep_3_flat_16():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 4, 3, 2, 1), nn.ReLU(),
+        nn.Conv2d(4, 8, 3, 2, 1), nn.ReLU(),
+        nn.Conv2d(8, 16, 3, 2, 1), nn.ReLU(),
+
+        # Bottleneck
+        nn.Flatten(),
+        nn.Linear(16 * 16 * 16, 16), nn.ReLU(),
+
+        # Decoder
+        nn.Linear(16, 16 * 16 * 16), nn.ReLU(),
+        nn.Unflatten(1, (16, 16, 16)),
+        nn.ConvTranspose2d(16, 8, 4, 2, 1), nn.ReLU(),
+        nn.ConvTranspose2d(8, 4, 4, 2, 1), nn.ReLU(),
+        nn.ConvTranspose2d(4, 1, 4, 2, 1), nn.Sigmoid(),
+    )
 
 def read_view(path):
     with Image.open(path) as image:
@@ -67,7 +115,7 @@ def main():
     if not dataset.files:
         parser.error("extract the student archive before running")
     loader = DataLoader(dataset, batch_size=8, shuffle=True)
-    model = make_model()
+    model = make_model_deep_3_flat_16()
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
     output = args.output
     output.mkdir(parents=True)

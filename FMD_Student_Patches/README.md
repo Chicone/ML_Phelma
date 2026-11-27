@@ -19,7 +19,11 @@ on the right. To see which structures the model learns to reproduce, run
 `python start_with_one_batch.py --steps 400 --output after_400.png`. Both runs
 train only on the same eight noisy patches. Compare the loss and both previews.
 
-## Train and evaluate the baseline
+Loss after 1 and 400 updates
+
+*MSE before and after 1 update(s): 0.24982 -> 0.24940*
+
+*MSE before and after 400 update(s): 0.24982 -> 0.00199## Train and evaluate the baseline*
 
 Run `python train_baseline.py` for three short CPU epochs. The script uses all
 1,120 patches, saves the model and training loss, reconstructs the 15 validation
