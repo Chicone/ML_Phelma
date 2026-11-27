@@ -1,0 +1,8 @@
+
+1. Open Project_Presentation.pdf for the project briefing and appendix.
+2. Open the FMD_Student_Patches folder and inspect the validation images.
+3. From that folder, run python start_with_one_batch.py, then python train_baseline.py.
+
+The appendix contains the data and script instructions.
+
+Good luck!
