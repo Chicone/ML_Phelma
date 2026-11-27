@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+
+# Generated outputs (each run writes its own folder / previews)
+*_results/
+FMD_Student_Patches/first_batch.png
+FMD_Student_Patches/after_*.png
+
+# OS / editor
+.DS_Store
