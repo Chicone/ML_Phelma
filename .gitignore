@@ -1,0 +1,18 @@
+# PyCharm configuration
+.idea/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Generated experimental results
+FMD_Student_Patches/N2V_*/
+FMD_Student_Patches/baseline/
+FMD_Student_Patches/deep_3*/
+
+# Generated preview images
+FMD_Student_Patches/after_400.png
+FMD_Student_Patches/first_batch.png
+
+# macOS system files
+.DS_Store
