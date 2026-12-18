@@ -651,6 +651,8 @@ def main():
         model = make_model_deep_5()
 
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    best_psnr = float("-inf")
+    best_epoch = 0
     scheduler = None
 
     if args.adaptive_lr:
@@ -671,6 +673,7 @@ def main():
                       "validation_psnr", "validation_ssim",
                       "learning_rate", "mask_fraction"])
         #log.writerow(["epoch", "training_mse"])
+        best_psnr = float("-inf")
         for epoch in range(1, args.epochs + 1):
             model.train()
             total = 0.0
@@ -716,6 +719,22 @@ def main():
                                            ["N2V", "N2VM", "N2VS", "N2VD", "N2VMD"]
                           else ""])
             stream.flush()
+
+            # Save best checkpoint based on raw validation PSNR
+            if val_psnr > best_psnr:
+                best_psnr = val_psnr
+
+                torch.save(
+                    model.state_dict(),
+                    output / "best_weights.pt"
+                )
+
+                print(
+                    f"New best checkpoint: epoch {epoch}, "
+                    f"PSNR = {val_psnr:.4f} dB, "
+                    f"SSIM = {val_ssim:.4f}",
+                    flush=True
+                )
 
             # Adaptive learning rate
             if scheduler is not None:

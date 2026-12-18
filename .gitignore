@@ -1,18 +1,26 @@
-# PyCharm configuration
+
+# PyCharm
 .idea/
 
-# Python cache
+# Python
 __pycache__/
 *.pyc
 
-# Generated experimental results
+# macOS
+.DS_Store
+
+# Training outputs
+FMD_Student_Patches/deep*/
+FMD_Student_Patches/baseline*/
+FMD_Student_Patches/unet*/
 FMD_Student_Patches/N2V_*/
-FMD_Student_Patches/baseline/
-FMD_Student_Patches/deep_3*/
+FMD_Student_Patches/benchmark/
+FMD_Student_Patches/Figures/
 
 # Generated preview images
 FMD_Student_Patches/after_400.png
 FMD_Student_Patches/first_batch.png
 
-# macOS system files
-.DS_Store
+# Exported ONNX models
+onnx/*.onnx
+  

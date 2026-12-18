@@ -18,7 +18,7 @@ if window < 1:
 
 results = []
 
-for path in sorted(Path(".").glob("*/training.csv")):
+for path in sorted(Path("../FMD_Student_Patches").glob("*/training.csv")):
 
     df = pd.read_csv(path)
 
