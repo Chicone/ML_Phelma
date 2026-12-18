@@ -1,10 +1,11 @@
+
 import pandas as pd
 import matplotlib.pyplot as plt
 from adjustText import adjust_text
 from pathlib import Path
 from matplotlib.animation import FuncAnimation
 
-window = 25
+window = 5
 refresh_interval = 1000_000  # milliseconds
 show_labels = True
 show_lines = False
@@ -18,26 +19,59 @@ disabled_architectures = [
     "deep2_wide16",
     "deep2_wide64",
 ]
+
 disabled_methods = ["N2VM", "N2VS", "N2VAD", "N2VATD"]
 
 disabled_experiments = [
     ("deep1", "N2V"),
-    #("deep2", "baseline"),
+    # ("deep2", "baseline"),
 ]
 
 # disabled_architectures = []
 # disabled_methods = []
 # disabled_experiments = []
 
-architectures = ["deep1", "deep2", "deep3", "deep4", "deep5",
-                 "deep2_wide8", "deep2_wide16", "deep2_wide32", "deep2_wide32_hybrid", "deep2_wide64",
-                 "deep3_wide32",
-                 "deep2_wide32_stride1", "deep3_wide32_hybrid", "deep3_wide32_stride1",
-                 "unet_deep2_wide32", "unet_deep3_wide32", "unet_deep3_wide32_hybrid",
-                 ]
+architectures = [
+    "deep1",
+    "deep2",
+    "deep3",
+    "deep4",
+    "deep5",
+
+    "deep2_wide8",
+    "deep2_wide16",
+    "deep2_wide32",
+    "deep2_wide64",
+
+    "deep3_wide8",
+    "deep3_wide16",
+    "deep3_wide32",
+    "deep3_wide64",
+
+    "deep2_wide32_hybrid",
+    "deep2_wide32_s12",
+    "deep2_wide32_stride1",
+
+    "deep3_wide32_hybrid",
+    "deep3_wide32_s212",
+    "deep3_wide32_s122",
+    "deep3_wide32_stride1",
+
+    "unet_deep2_wide32",
+    "unet_deep3_wide32",
+    "unet_deep3_wide32_hybrid",
+]
 
 methods = [
-    "baseline", "N2V", "N2VM", "N2VS", "N2VD", "N2VMD", "N2VAD", "N2VATD"]
+    "baseline",
+    "N2V",
+    "N2VM",
+    "N2VS",
+    "N2VD",
+    "N2VMD",
+    "N2VAD",
+    "N2VATD",
+]
 
 colors = {
     "baseline": "gray",
@@ -56,18 +90,29 @@ markers = {
     "deep3": "s",
     "deep4": "^",
     "deep5": "D",
+
     "deep2_wide8": "*",
     "deep2_wide16": "P",
     "deep2_wide32": "X",
     "deep2_wide64": "h",
+
+    "deep3_wide8": "*",
+    "deep3_wide16": "P",
     "deep3_wide32": "p",
+    "deep3_wide64": "h",
+
+    "deep2_wide32_hybrid": "D",
+    "deep2_wide32_s12": "1",
     "deep2_wide32_stride1": "d",
+
     "deep3_wide32_hybrid": "<",
+    "deep3_wide32_s212": "2",
+    "deep3_wide32_s122": "3",
+    "deep3_wide32_stride1": ">",
+
     "unet_deep2_wide32": "H",
     "unet_deep3_wide32": "8",
-    "deep3_wide32_stride1": ">",
     "unet_deep3_wide32_hybrid": ">",
-    "deep2_wide32_hybrid": "D",
 }
 
 fig, ax = plt.subplots(figsize=(9, 7))
@@ -79,6 +124,7 @@ def update(frame):
     texts = []
 
     for method in methods:
+
         has_results = False
 
         if method in disabled_methods:
@@ -113,30 +159,58 @@ def update(frame):
             # Read experimental results
             try:
                 df = pd.read_csv(path)
-            except (pd.errors.EmptyDataError,
-                    pd.errors.ParserError, OSError):
+
+            except (
+                pd.errors.EmptyDataError,
+                pd.errors.ParserError,
+                OSError
+            ):
+                continue
+
+            # Check that validation metrics are available
+            required_columns = {
+                "validation_psnr",
+                "validation_ssim"
+            }
+
+            if not required_columns.issubset(df.columns):
                 continue
 
             if len(df) < window:
                 continue
 
-            # Calculate moving averages
-            psnr = df["validation_psnr"].rolling(window).mean()
-            ssim = df["validation_ssim"].rolling(window).mean()
+            # Calculate centred moving averages
+            psnr = df["validation_psnr"].rolling(
+                window, center=True
+            ).mean()
 
-            # Extract maximum values
-            max_psnr = psnr.max()
-            max_ssim = ssim.max()
+            ssim = df["validation_ssim"].rolling(
+                window, center=True
+            ).mean()
+
+            if not psnr.notna().any():
+                continue
+
+            # Find the epoch of maximum smoothed PSNR
+            best_idx = psnr.idxmax()
+
+            # Extract both metrics at the same epoch
+            best_psnr = psnr.loc[best_idx]
+            best_ssim = ssim.loc[best_idx]
+
+            if pd.isna(best_ssim):
+                continue
 
             if "_wide" not in architecture:
-                psnr_values.append(max_psnr)
-                ssim_values.append(max_ssim)
+                psnr_values.append(best_psnr)
+                ssim_values.append(best_ssim)
 
             # Plot individual configuration
             has_results = True
+
             ax.scatter(
-                max_psnr,
-                max_ssim,
+                best_psnr,
+                best_ssim,
                 color=colors[method],
                 marker=markers[architecture],
                 s=100
@@ -144,16 +218,26 @@ def update(frame):
 
             # Label each point with its architecture
             if show_labels:
+
                 label = architecture
-                #label = architecture.replace("deep", "d").replace("wide", "w")
+
+                # label = architecture.replace(
+                #     "deep", "d"
+                # ).replace("wide", "w")
 
                 texts.append(
-                    ax.text(max_psnr, max_ssim, label,
-                            color=colors[method], fontsize=10)
+                    ax.text(
+                        best_psnr,
+                        best_ssim,
+                        label,
+                        color=colors[method],
+                        fontsize=10
+                    )
                 )
 
-        # Connect points in increasing PSNR order
+        # Connect depth configurations
         if psnr_values and show_lines:
+
             ax.plot(
                 psnr_values,
                 ssim_values,
@@ -162,7 +246,9 @@ def update(frame):
                 alpha=0.6,
                 label=method
             )
+
         elif has_results:
+
             ax.plot(
                 [], [],
                 color=colors[method],
@@ -170,18 +256,21 @@ def update(frame):
                 marker="o",
                 label=method
             )
+
     ax.set_xlabel("Maximum smoothed PSNR (dB)")
-    ax.set_ylabel("Maximum smoothed SSIM")
+    ax.set_ylabel("Smoothed SSIM at maximum PSNR")
     ax.set_title("Denoising performance across architectures")
 
     if ax.get_legend_handles_labels()[0]:
         ax.legend(title="Method")
 
     ax.grid(alpha=0.2)
+
     fig.tight_layout()
     fig.subplots_adjust(right=0.82)
 
     if show_labels:
+
         adjust_text(
             texts,
             ax=ax,
@@ -198,7 +287,7 @@ def update(frame):
 # Generate the initial plot
 update(0)
 
-# Automatically refresh the plot every minute
+# Automatically refresh the plot
 animation = FuncAnimation(
     fig,
     update,

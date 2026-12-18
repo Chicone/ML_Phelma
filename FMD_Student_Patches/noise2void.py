@@ -116,7 +116,7 @@ def generate_structured_masks(height, width):
 
     return masks
 
-def structure_tensor(image):
+def structure_tensor(image, orientation_window=3):
 
     # Calculate horizontal and vertical gradients
     Ix = (image[:, :, 1:-1, 2:] -
@@ -125,10 +125,11 @@ def structure_tensor(image):
     Iy = (image[:, :, 2:, 1:-1] -
           image[:, :, :-2, 1:-1]) / 2
 
-    # Calculate structure tensor components
-    Jxx = F.avg_pool2d(Ix**2, 3, stride=1, padding=1)
-    Jyy = F.avg_pool2d(Iy**2, 3, stride=1, padding=1)
-    Jxy = F.avg_pool2d(Ix * Iy, 3, stride=1, padding=1)
+    r = orientation_window // 2
+
+    Jxx = F.avg_pool2d(Ix ** 2, orientation_window, stride=1, padding=r)
+    Jyy = F.avg_pool2d(Iy ** 2, orientation_window, stride=1, padding=r)
+    Jxy = F.avg_pool2d(Ix * Iy, orientation_window, stride=1, padding=r)
 
     return Jxx, Jyy, Jxy
 
@@ -147,19 +148,13 @@ def structure_coherence(Jxx, Jyy, Jxy):
 
     return coherence.clamp(0, 1)
 
-def fibre_orientation(image):
+def fibre_orientation(image, orientation_window=3):
 
-    Jxx, Jyy, Jxy = structure_tensor(image)
+    Jxx, Jyy, Jxy = structure_tensor(image, orientation_window)
 
-    # Direction of maximum intensity variation
-    theta = 0.5 * torch.atan2(
-        2 * Jxy, Jxx - Jyy
-    )
+    theta = 0.5 * torch.atan2(2 * Jxy, Jxx - Jyy)
 
-    # Fibre direction is perpendicular to the gradient
-    theta_fibre = theta + torch.pi / 2
-
-    return theta_fibre
+    return theta + torch.pi / 2
 
 def fibre_orientation_coherence(image):
 
@@ -224,16 +219,18 @@ def prepare_directional_image(noisy, mask):
 
     return image
 
-def mask_pixels_directional(noisy, fraction=0.02, mask=None):
-
+def mask_pixels_directional(
+    noisy, fraction=0.02, mask=None,
+    orientation_window=3,
+    replacement_window=5
+):
     masked = noisy.clone()
 
     if mask is None:
         mask = torch.rand_like(noisy) < fraction
 
     image = prepare_directional_image(noisy, mask)
-    orientation = fibre_orientation(image)
-
+    orientation = fibre_orientation(image, orientation_window)
     height, width = noisy.shape[-2:]
 
     # Extract all masked pixel coordinates
@@ -248,11 +245,12 @@ def mask_pixels_directional(noisy, fraction=0.02, mask=None):
 
     theta = orientation[b, c, oy, ox]
 
-    # Generate the 24 possible neighbour offsets
+    r = replacement_window // 2
+
     offsets = torch.tensor(
         [(dy, dx)
-         for dy in range(-2, 3)
-         for dx in range(-2, 3)
+         for dy in range(-r, r + 1)
+         for dx in range(-r, r + 1)
          if dy != 0 or dx != 0],
         device=noisy.device
     )

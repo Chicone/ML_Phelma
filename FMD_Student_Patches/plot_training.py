@@ -6,19 +6,28 @@ from pathlib import Path
 
 parser = argparse.ArgumentParser()
 parser.add_argument("csv_file")
+parser.add_argument("--window", type=int, default=1)
 args = parser.parse_args()
 
-fig, axes = plt.subplots(3, 1, figsize=(4, 9))
-fig.suptitle(Path(args.csv_file).parent.name, fontsize=16)
+if args.window < 1:
+    parser.error("--window must be at least 1")
+
+experiment = Path(args.csv_file).parent.name
+adaptive_lr = "_lr_adaptive" in experiment
+
+n_plots = 4 if adaptive_lr else 3
+
+fig, axes = plt.subplots(n_plots, 1, figsize=(4, 3 * n_plots))
+fig.suptitle(experiment, fontsize=16)
 
 def update(frame):
 
     data = pd.read_csv(args.csv_file)
 
     # Moving averages
-    window = 25
-    psnr_avg = data["validation_psnr"].rolling(window).mean()
-    ssim_avg = data["validation_ssim"].rolling(window).mean()
+    window = args.window
+    psnr_avg = data["validation_psnr"].rolling(window, center=True).mean()
+    ssim_avg = data["validation_ssim"].rolling(window, center=True).mean()
 
     for ax in axes:
         ax.clear()
@@ -38,10 +47,10 @@ def update(frame):
         axes[1].axhline(psnr_avg.max(), color="red", linestyle="--",
                         label=f"Max average: {psnr_avg.max():.3f}")
 
-    best_epoch_psnr = data.loc[psnr_avg.idxmax(), "epoch"]
+        best_epoch_psnr = data.loc[psnr_avg.idxmax(), "epoch"]
 
-    axes[1].axvline(best_epoch_psnr, color="red", linestyle="--",
-                    label=f"Best epoch: {best_epoch_psnr}")
+        axes[1].axvline(best_epoch_psnr, color="red", linestyle="--",
+                        label=f"Best epoch: {best_epoch_psnr}")
 
     axes[1].set_title("Validation PSNR")
     axes[1].set_ylabel("PSNR (dB)")
@@ -57,15 +66,28 @@ def update(frame):
         axes[2].axhline(ssim_avg.max(), color="red", linestyle="--",
                         label=f"Max average: {ssim_avg.max():.4f}")
 
-    best_epoch_ssim = data.loc[ssim_avg.idxmax(), "epoch"]
+        best_epoch_ssim = data.loc[ssim_avg.idxmax(), "epoch"]
 
-    axes[2].axvline(best_epoch_ssim, color="red", linestyle="--",
-                    label=f"Best epoch: {best_epoch_ssim}")
+        axes[2].axvline(best_epoch_ssim, color="red", linestyle="--",
+                        label=f"Best epoch: {best_epoch_ssim}")
 
     axes[2].set_title("Validation SSIM")
     axes[2].set_ylabel("SSIM")
     axes[2].legend()
     axes[2].set_ylim(0, 1)
+
+    # Adaptive learning rate
+    if adaptive_lr:
+        if "learning_rate" in data.columns:
+            axes[3].step(
+                data["epoch"],
+                data["learning_rate"],
+                where="post"
+            )
+
+        axes[3].set_yscale("log")
+        axes[3].set_title("Adaptive Learning Rate")
+        axes[3].set_ylabel("Learning Rate")
 
     for ax in axes:
         ax.set_xlabel("Epoch")
@@ -73,7 +95,7 @@ def update(frame):
 
     fig.tight_layout()
 
-animation = FuncAnimation(fig, update, interval=20000,
+animation = FuncAnimation(fig, update, interval=60000,
                           cache_frame_data=False)
 
 plt.show()

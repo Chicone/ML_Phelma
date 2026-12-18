@@ -83,6 +83,38 @@ class UNetDeep3Wide32(nn.Module):
 
         return self.sigmoid(self.dec3(d2))
 
+class UNetDeep3Wide32S212(nn.Module):
+
+    def __init__(self):
+        super().__init__()
+
+        # Encoder
+        self.enc1 = nn.Conv2d(1, 32, 3, 2, 1)
+        self.enc2 = nn.Conv2d(32, 64, 3, 1, 1)
+        self.enc3 = nn.Conv2d(64, 128, 3, 2, 1)
+
+        # Decoder
+        self.dec1 = nn.ConvTranspose2d(128, 64, 4, 2, 1)
+        self.dec2 = nn.Conv2d(128, 32, 3, 1, 1)
+        self.dec3 = nn.ConvTranspose2d(64, 1, 4, 2, 1)
+
+        self.relu = nn.ReLU()
+        self.sigmoid = nn.Sigmoid()
+
+    def forward(self, x):
+
+        e1 = self.relu(self.enc1(x))
+        e2 = self.relu(self.enc2(e1))
+        e3 = self.relu(self.enc3(e2))
+
+        d1 = self.relu(self.dec1(e3))
+        d1 = torch.cat([d1, e2], dim=1)
+
+        d2 = self.relu(self.dec2(d1))
+        d2 = torch.cat([d2, e1], dim=1)
+
+        return self.sigmoid(self.dec3(d2))
+
 class UNetDeep3Wide32Hybrid(nn.Module):
 
     def __init__(self):
@@ -200,6 +232,52 @@ def make_model_deep2_wide32_hybrid():
         nn.Sigmoid()
     )
 
+def make_model_deep2_wide32_s12():
+    return nn.Sequential(
+        nn.Conv2d(1, 32, 3, 1, 1),
+        nn.ReLU(),
+        nn.Conv2d(32, 64, 3, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(64, 32, 4, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(32, 1, 3, 1, 1),
+        nn.Sigmoid()
+    )
+
+
+def make_model_deep3_wide32_s212():
+    return nn.Sequential(
+        nn.Conv2d(1, 32, 3, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(32, 64, 3, 1, 1),
+        nn.ReLU(),
+        nn.Conv2d(64, 128, 3, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(128, 64, 4, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(64, 32, 3, 1, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(32, 1, 4, 2, 1),
+        nn.Sigmoid()
+    )
+
+
+def make_model_deep3_wide32_s122():
+    return nn.Sequential(
+        nn.Conv2d(1, 32, 3, 1, 1),
+        nn.ReLU(),
+        nn.Conv2d(32, 64, 3, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(64, 128, 3, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(128, 64, 4, 2, 1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(64, 32, 4, 2, 1),
+        nn.ReLU(),
+        nn.Conv2d(32, 1, 3, 1, 1),
+        nn.Sigmoid()
+    )
+
 def make_model_deep2_wide32_stride1():
     return nn.Sequential(
         # Encoder
@@ -279,6 +357,63 @@ def make_model_deep_3():
         nn.ConvTranspose2d(16, 8, 4, 2, 1), nn.ReLU(),
         nn.ConvTranspose2d(8, 4, 4, 2, 1), nn.ReLU(),
         nn.ConvTranspose2d(4, 1, 4, 2, 1), nn.Sigmoid(),
+    )
+
+def make_model_deep3_wide8():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 8, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(8, 16, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(16, 32, 3, stride=2, padding=1),
+        nn.ReLU(),
+
+        # Decoder
+        nn.ConvTranspose2d(32, 16, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(16, 8, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(8, 1, 4, stride=2, padding=1),
+        nn.Sigmoid()
+    )
+
+def make_model_deep3_wide16():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 16, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(16, 32, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(32, 64, 3, stride=2, padding=1),
+        nn.ReLU(),
+
+        # Decoder
+        nn.ConvTranspose2d(64, 32, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(32, 16, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(16, 1, 4, stride=2, padding=1),
+        nn.Sigmoid()
+    )
+
+def make_model_deep3_wide64():
+    return nn.Sequential(
+        # Encoder
+        nn.Conv2d(1, 64, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(64, 128, 3, stride=2, padding=1),
+        nn.ReLU(),
+        nn.Conv2d(128, 256, 3, stride=2, padding=1),
+        nn.ReLU(),
+
+        # Decoder
+        nn.ConvTranspose2d(256, 128, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(128, 64, 4, stride=2, padding=1),
+        nn.ReLU(),
+        nn.ConvTranspose2d(64, 1, 4, stride=2, padding=1),
+        nn.Sigmoid()
     )
 
 def make_model_deep3_wide32():
@@ -422,9 +557,10 @@ def main():
     parser.add_argument(
         "--architecture",
         choices=["deep1",
-                 "baseline", "deep2_wide8", "deep2_wide16", "deep2_wide32", "deep2_wide32_hybrid", "deep2_wide64",
-                 "deep3", "deep3_wide32", "deep3_wide32_stride1", "deep3_wide32_hybrid",
-                 "unet_deep2_wide32", "unet_deep3_wide32", "unet_deep3_wide32_hybrid",
+                 "baseline", "deep2_wide8", "deep2_wide16", "deep2_wide32", "deep2_wide32_stride1", "deep2_wide32_hybrid", "deep2_wide64",
+                 "deep3", "deep3_wide8", "deep3_wide16", "deep3_wide64", "deep3_wide32", "deep3_wide32_stride1", "deep3_wide32_hybrid",
+                 "unet_deep2_wide32", "unet_deep3_wide32", "unet_deep3_wide32_s212", "unet_deep3_wide32_hybrid",
+                 "deep2_wide32_s12", "deep3_wide32_s212", "deep3_wide32_s122",
                  "deep4", "deep5"],
         default="baseline"
     )
@@ -436,7 +572,18 @@ def main():
     parser.add_argument("--epochs", type=int, default=3)
     parser.add_argument("--output", type=Path, default=Path("baseline_results"))
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--adaptive-lr", action="store_true")
+    parser.add_argument("--mask-start", type=float, default=0.02)
+    parser.add_argument("--mask-warmup", type=int, default=100)
+    parser.add_argument("--orientation-window", type=int, default=3)
+    parser.add_argument("--replacement-window", type=int, default=5)
     args = parser.parse_args()
+    if not 0 < args.mask_start <= 0.02:
+        parser.error("mask-start must be between 0 and 0.02")
+    if args.mask_warmup < 2:
+        parser.error("mask-warmup must be at least 2")
+
     if args.epochs < 1:
         parser.error("epochs must be positive")
     if args.output.exists():
@@ -464,6 +611,8 @@ def main():
         model = make_model_deep2_wide16()
     elif args.architecture == "deep2_wide32":
         model = make_model_deep2_wide32()
+    elif args.architecture == "deep2_wide32_stride1":
+        model = make_model_deep2_wide32_stride1()
     elif args.architecture == "deep2_wide32_hybrid":
         model = make_model_deep2_wide32_hybrid()
     elif args.architecture == "deep2_wide64":
@@ -472,42 +621,77 @@ def main():
         model = UNetDeep2Wide32()
     elif args.architecture == "unet_deep3_wide32":
         model = UNetDeep3Wide32()
+    elif args.architecture == "unet_deep3_wide32_s212":
+        model = UNetDeep3Wide32S212()
     elif args.architecture == "unet_deep3_wide32_hybrid":
         model = UNetDeep3Wide32Hybrid()
     elif args.architecture == "deep3":
         model = make_model_deep_3()
+    elif args.architecture == "deep3_wide8":
+        model = make_model_deep3_wide8()
+    elif args.architecture == "deep3_wide16":
+        model = make_model_deep3_wide16()
+    elif args.architecture == "deep3_wide64":
+        model = make_model_deep3_wide64()
     elif args.architecture == "deep3_wide32":
         model = make_model_deep3_wide32()
     elif args.architecture == "deep3_wide32_hybrid":
         model = make_model_deep3_wide32_hybrid()
     elif args.architecture == "deep3_wide32_stride1":
         model = make_model_deep3_wide32_stride1()
+    elif args.architecture == "deep2_wide32_s12":
+        model = make_model_deep2_wide32_s12()
+    elif args.architecture == "deep3_wide32_s212":
+        model = make_model_deep3_wide32_s212()
+    elif args.architecture == "deep3_wide32_s122":
+        model = make_model_deep3_wide32_s122()
     elif args.architecture == "deep4":
         model = make_model_deep_4()
     elif args.architecture == "deep5":
         model = make_model_deep_5()
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
+    scheduler = None
+
+    if args.adaptive_lr:
+        scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+            optimizer,
+            mode="max",
+            factor=0.5,
+            patience=30,
+            threshold=0.01,
+            threshold_mode="abs",
+            min_lr=1e-6
+        )
     output = args.output
     output.mkdir(parents=True)
     with (output / "training.csv").open("w", newline="") as stream:
         log = csv.writer(stream)
-        log.writerow(["epoch", "training_mse", "validation_psnr", "validation_ssim"])
+        log.writerow(["epoch", "training_mse",
+                      "validation_psnr", "validation_ssim",
+                      "learning_rate", "mask_fraction"])
         #log.writerow(["epoch", "training_mse"])
         for epoch in range(1, args.epochs + 1):
             model.train()
             total = 0.0
+            progress = min((epoch - 1) / (args.mask_warmup - 1), 1.0)
+            mask_fraction = (args.mask_start + (0.02 - args.mask_start) * progress)
+
             for noisy in loader:
                 optimizer.zero_grad()
                 if training_method == "baseline":
                     prediction = model(noisy)
                     loss = (prediction - noisy).square().mean()
                 elif training_method in ["N2V", "N2VM", "N2VS"]:
-                    masked, mask = mask_pixels(noisy)
+                    masked, mask = mask_pixels(noisy, fraction=mask_fraction)
                     prediction = model(masked)
                     loss = masked_mse(prediction, noisy, mask)
                 elif training_method in ["N2VD", "N2VMD"]:
-                    masked, mask = mask_pixels_directional(noisy)
+                    masked, mask = mask_pixels_directional(
+                        noisy,
+                        orientation_window=args.orientation_window,
+                        replacement_window=args.replacement_window
+                    )
                     prediction = model(masked)
                     loss = masked_mse(prediction, noisy, mask)
                 elif training_method == "N2VAD":
@@ -523,8 +707,20 @@ def main():
 
             # validate after each epoch
             val_psnr, val_ssim = validate(model, args.method)
-            log.writerow([epoch, total / len(dataset), val_psnr, val_ssim])
+
+            current_lr = optimizer.param_groups[0]["lr"]
+
+            log.writerow([epoch, total / len(dataset),
+                          val_psnr, val_ssim, current_lr,
+                          mask_fraction if training_method in
+                                           ["N2V", "N2VM", "N2VS", "N2VD", "N2VMD"]
+                          else ""])
             stream.flush()
+
+            # Adaptive learning rate
+            if scheduler is not None:
+                scheduler.step(val_psnr)
+
     torch.save(model.state_dict(), output / "baseline_weights.pt")
 
     model.eval()
